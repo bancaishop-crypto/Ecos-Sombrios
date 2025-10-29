@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ecos do Reino Sombrio</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.0/dist/phaser.js"></script>
+</head>
+<body style="margin:0; background:#000;">
+<script>
+// ======= Cena 1: Tela Inicial =======
+class MainMenuScene extends Phaser.Scene {
+  constructor() { super('MainMenuScene'); }
+
+  create() {
+    this.cameras.main.setBackgroundColor('#050512');
+
+    // Estrelas piscando
+    this.stars = this.add.group();
+    for (let i = 0; i < 120; i++) {
+      const star = this.add.circle(
+        Phaser.Math.Between(0, 800),
+        Phaser.Math.Between(0, 600),
+        Phaser.Math.Between(1, 2),
+        0xffffff
+      ).setAlpha(Phaser.Math.FloatBetween(0.3, 1));
+      this.stars.add(star);
+    }
+    this.time.addEvent({
+      delay: 200,
+      loop: true,
+      callback: () => {
+        this.stars.children.iterate(star => {
+          star.setAlpha(Phaser.Math.FloatBetween(0.3, 1));
+        });
+      }
+    });
+
+    // Lua com halo
+    const halo = this.add.circle(650, 150, 100, 0xeeeeff).setAlpha(0.15);
+    this.tweens.add({
+      targets: halo,
+      scale: { from: 1, to: 1.1 },
+      alpha: { from: 0.1, to: 0.2 },
+      duration: 3000,
+      yoyo: true,
+      repeat: -1
+    });
+    const moon = this.add.circle(650, 150, 70, 0xddddff);
+    this.add.circle(630, 155, 65, 0x222244).setAlpha(0.2);
+
+    // Título
+    this.add.text(400, 200, 'Ecos do Reino Sombrio', {
+      fontFamily: 'Cinzel, serif',
+      fontSize: '52px',
+      color: '#FFD700',
+      stroke: '#000000',
+      strokeThickness: 6,
+      shadow: { offsetX: 4, offsetY: 4, color: '#000', blur: 6, fill: true }
+    }).setOrigin(0.5);
+
+    // Botão iniciar
+    const startButton = this.add.text(400, 400, 'Iniciar Jogo', {
+      fontSize: '32px',
+      fontFamily: 'Cinzel, serif',
+      color: '#fff',
+      backgroundColor: '#3b2400',
+      padding: { x: 40, y: 20 },
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    startButton.on('pointerover', () =>
+      startButton.setStyle({ backgroundColor: '#5b3a00', color: '#FFD700' })
+    );
+    startButton.on('pointerout', () =>
+      startButton.setStyle({ backgroundColor: '#3b2400', color: '#fff' })
+    );
+    startButton.on('pointerdown', () => {
+      this.scene.start('ClassSelectionScene');
+    });
+  }
+}
+
+// ======= Cena 2: Seleção de Raça =======
+class ClassSelectionScene extends Phaser.Scene {
+  constructor() { super('ClassSelectionScene'); }
+
+  create() {
+    this.cameras.main.setBackgroundColor('#1a1a1a');
+    this.add.text(400, 60, 'Criação de Personagem', {
+      fontSize: '36px',
+      color: '#FFD700',
+      fontFamily: 'Georgia, serif',
+      stroke: '#000',
+      strokeThickness: 4
+    }).setOrigin(0.5);
+
+    // ======= Input de nome =======
+    const htmlInput = document.createElement('input');
+    htmlInput.type = 'text';
+    htmlInput.maxLength = 30;
+    htmlInput.placeholder = 'Digite o nome do personagem';
+    Object.assign(htmlInput.style, {
+      position: 'absolute',
+      top: '150px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      width: '350px',
+      fontSize: '20px',
+      padding: '10px',
+      borderRadius: '10px',
+      border: '2px solid #FFD700',
+      textAlign: 'center',
+      outline: 'none'
+    });
+    document.body.appendChild(htmlInput);
+
+    this.events.on('shutdown', () => htmlInput.remove());
+
+    // ======= Raças =======
+    const races = [
+      { name: 'Orc', color: '#8B0000', desc: 'Orcs são poderosos guerreiros. Fortes em ataque físico, mas vulneráveis à magia.' },
+      { name: 'Humano', color: '#FFD700', desc: 'Humanos são equilibrados, dominando tanto o combate físico quanto a magia.' },
+      { name: 'Elfo', color: '#00FF7F', desc: 'Elfos são mestres da magia e precisão, mas têm menos força física.' },
+      { name: 'Morto-Vivo', color: '#C0C0C0', desc: 'Mortos-vivos são resistentes e dominam ataques físicos e energias negativas.' }
+    ];
+
+    const tooltip = this.add.text(400, 500, '', {
+      fontSize: '18px',
+      color: '#ffffff',
+      fontFamily: 'Georgia',
+      wordWrap: { width: 600 },
+      align: 'center'
+    }).setOrigin(0.5).setAlpha(0);
+
+    let selectedRace = null;
+
+    races.forEach((race, index) => {
+      const y = 250 + index * 70;
+      const option = this.add.text(400, y, race.name, {
+        fontSize: '28px',
+        color: race.color,
+        backgroundColor: '#222',
+        fontFamily: 'Verdana',
+        padding: { x: 20, y: 10 }
+      }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+      option.on('pointerover', () => {
+        option.setStyle({ backgroundColor: '#444' });
+        tooltip.setText(race.desc);
+        tooltip.setAlpha(1);
+      });
+      option.on('pointerout', () => {
+        option.setStyle({ backgroundColor: '#222' });
+        tooltip.setAlpha(0);
+      });
+      option.on('pointerdown', () => {
+        selectedRace = race.name;
+        this.children.list.forEach(obj => {
+          if (obj.style) obj.setStyle({ backgroundColor: '#222' });
+        });
+        option.setStyle({ backgroundColor: '#555' });
+      });
+    });
+
+    // ======= Botão confirmar =======
+    const confirmButton = this.add.text(400, 560, 'Entrar no Reino', {
+      fontSize: '28px',
+      color: '#fff',
+      backgroundColor: '#3b2400',
+      padding: { x: 30, y: 15 }
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+
+    confirmButton.on('pointerover', () =>
+      confirmButton.setStyle({ backgroundColor: '#5b3a00', color: '#FFD700' })
+    );
+    confirmButton.on('pointerout', () =>
+      confirmButton.setStyle({ backgroundColor: '#3b2400', color: '#fff' })
+    );
+    confirmButton.on('pointerdown', () => {
+      const playerName = htmlInput.value.trim();
+      if (!playerName) {
+        alert('Por favor, digite o nome do personagem.');
+        return;
+      }
+      if (!selectedRace) {
+        alert('Por favor, escolha uma raça.');
+        return;
+      }
+      htmlInput.remove();
+      this.scene.start('CityScene', { race: selectedRace, name: playerName });
+    });
+  }
+}
+
+// ======= Cena 3: Cidade com NPCs =======
+class CityScene extends Phaser.Scene {
+  constructor() { super('CityScene'); }
+
+  init(data) {
+    this.selectedRace = data.race;
+    this.playerName = data.name;
+  }
+
+  create() {
+    this.cameras.main.setBackgroundColor('#6fb26f');
+
+    // Terreno (grama + rua de pedra)
+    this.add.rectangle(400, 300, 800, 600, 0x228b22); // grama
+    this.add.rectangle(400, 300, 200, 600, 0x8b8b83); // rua
+
+    // Casas simples
+    this.add.rectangle(150, 150, 100, 80, 0x663300);
+    this.add.triangle(150, 90, 100, 120, 200, 120, 150, 60, 0x442200);
+    this.add.rectangle(650, 400, 100, 80, 0x663300);
+    this.add.triangle(650, 340, 600, 370, 700, 370, 650, 320, 0x442200);
+
+    // Árvore decorativa
+    this.add.rectangle(300, 500, 20, 60, 0x3a2a0a);
+    this.add.circle(300, 450, 40, 0x006400);
+
+    // Jogador
+    this.player = this.add.rectangle(400, 300, 32, 32, 0x00ff00);
+    this.physics.add.existing(this.player);
+    this.player.body.setCollideWorldBounds(true);
+    this.cursors = this.input.keyboard.createCursorKeys();
+
+    // HUD
+    this.add.text(20, 20, `Nome: ${this.playerName}`, { fontSize: '20px', color: '#fff' });
+    this.add.text(20, 45, `Raça: ${this.selectedRace}`, { fontSize: '20px', color: '#fff' });
+
+    // ===== NPCs =====
+    this.npcs = this.physics.add.group();
+
+    const npcData = [
+      { x: 200, y: 400, color: 0xff0000, text: 'Comerciante: Olá! Compre algo!' },
+      { x: 500, y: 200, color: 0x0000ff, text: 'Guarda: Mantenha a ordem na cidade!' },
+      { x: 600, y: 500, color: 0xffff00, text: 'Aldeão: Que dia bonito hoje!' }
+    ];
+
+    npcData.forEach(data => {
+      const npc = this.add.rectangle(data.x, data.y, 28, 28, data.color);
+      this.physics.add.existing(npc);
+      npc.body.setCollideWorldBounds(true);
+      npc.data = data;
+      this.npcs.add(npc);
+    });
+
+    // Colisão jogador x NPCs
+    this.physics.add.collider(this.player, this.npcs);
+
+    // Caixa de diálogo
+    this.dialog = this.add.text(400, 550, '', {
+      fontSize: '18px',
+      color: '#ffffff',
+      backgroundColor: '#222',
+      padding: { x: 10, y: 5 }
+    }).setOrigin(0.5).setAlpha(0);
+
+    // Interação clique com NPC
+    this.input.on('pointerdown', pointer => {
+      const clickedNPC = this.npcs.getChildren().find(npc => npc.getBounds().contains(pointer.x, pointer.y));
+      if (clickedNPC) {
+        this.dialog.setText(clickedNPC.data.text);
+        this.dialog.setAlpha(1);
+        this.time.delayedCall(3000, () => this.dialog.setAlpha(0));
+      }
+    });
+
+    // Movimento aleatório NPCs
+    this.npcs.getChildren().forEach(npc => {
+      this.moveNPC(npc);
+    });
+  }
+
+  moveNPC(npc) {
+    const duration = Phaser.Math.Between(2000, 4000);
+    const x = Phaser.Math.Between(50, 750);
+    const y = Phaser.Math.Between(50, 550);
+
+    this.tweens.add({
+      targets: npc,
+      x: x,
+      y: y,
+      duration: duration,
+      onComplete: () => this.moveNPC(npc)
+    });
+  }
+
+  update() {
+    const speed = 200;
+    const body = this.player.body;
+    body.setVelocity(0);
+    if (this.cursors.left.isDown) body.setVelocityX(-speed);
+    if (this.cursors.right.isDown) body.setVelocityX(speed);
+    if (this.cursors.up.isDown) body.setVelocityY(-speed);
+    if (this.cursors.down.isDown) body.setVelocityY(speed);
+  }
+}
+
+new Phaser.Game(config);
+</script>
+</body>
+</html>
